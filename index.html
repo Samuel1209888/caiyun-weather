@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>泰宁花园 · 私人气象站</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(145deg, #0a0f1f 0%, #1a2538 100%);
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        
+        .weather-card {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            border-radius: 40px;
+            padding: 28px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 25px 40px -15px rgba(0, 0, 0, 0.6);
+            color: white;
+        }
+        
+        .location {
+            font-size: 20px;
+            font-weight: 500;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+        
+        .address {
+            font-size: 14px;
+            color: #475569;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.1);
+        }
+        
+        .temp-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        
+        .temp {
+            font-size: 72px;
+            font-weight: 600;
+            line-height: 1;
+            background: linear-gradient(135deg, #fff 0%, #bae6fd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .temp-unit {
+            font-size: 28px;
+            color: #64748b;
+            margin-left: 4px;
+        }
+        
+        .feels-like {
+            background: rgba(56, 189, 248, 0.1);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 16px;
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 24px 0;
+            padding: 20px 0;
+            border-top: 1px solid rgba(56, 189, 248, 0.1);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.1);
+        }
+        
+        .stat {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stat-label {
+            font-size: 13px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: 500;
+            color: #f1f5f9;
+        }
+        
+        .stat-unit {
+            font-size: 14px;
+            color: #64748b;
+            margin-left: 2px;
+        }
+        
+        .rain-card {
+            background: rgba(2, 136, 209, 0.15);
+            border-radius: 24px;
+            padding: 16px 20px;
+            margin: 20px 0 16px;
+            border: 1px solid rgba(2, 136, 209, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .rain-distance {
+            font-size: 40px;
+            font-weight: 600;
+            color: #38bdf8;
+        }
+        
+        .rain-label {
+            font-size: 15px;
+            color: #90d2fd;
+        }
+        
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            font-size: 12px;
+            color: #334155;
+        }
+        
+        .update-time {
+            color: #3b4b62;
+        }
+        
+        .loading, .error {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+        
+        .error {
+            color: #f87171;
+        }
+    </style>
+</head>
+<body>
+    <div class="weather-card">
+        <div class="location">🌤️ 翠竹街道 · 泰宁花园</div>
+        <div class="address">爱国路3033号 · 新村社区</div>
+        
+        <div id="content">
+            <div class="loading">获取天气数据中...</div>
+        </div>
+        
+        <div class="footer">
+            <span>🌐 彩云天气 · 私人API</span>
+            <span class="update-time" id="updateTime"></span>
+        </div>
+    </div>
+
+    <script>
+        // ===== 配置区 =====
+        const KEY = 'DfJuJgdvbMN3LT8J';  // ← 填你的彩云Key
+        const LOCATION = '114.1302,22.5672';  // 泰宁花园
+        // =================
+        
+        async function fetchWeather() {
+            const contentDiv = document.getElementById('content');
+            const updateDiv = document.getElementById('updateTime');
+            
+            try {
+                const res = await fetch(`https://api.caiyunapp.com/v2.5/${KEY}/${LOCATION}/weather.json`);
+                const data = await res.json();
+                
+                if (data.status !== 'ok') throw new Error('API 异常');
+                
+                const r = data.result.realtime;
+                
+                // 更新时间
+                const time = new Date(data.server_time * 1000);
+                updateDiv.innerText = `更新: ${time.getHours()}:${String(time.getMinutes()).padStart(2, '0')}`;
+                
+                // 渲染数据
+                contentDiv.innerHTML = `
+                    <div class="temp-row">
+                        <div>
+                            <span class="temp">${r.temperature}</span><span class="temp-unit">°C</span>
+                        </div>
+                        <div class="feels-like">体感 ${r.apparent_temperature}°</div>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="stat">
+                            <span class="stat-label">💧 湿度</span>
+                            <span class="stat-value">${Math.round(r.humidity * 100)}<span class="stat-unit">%</span></span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">🌬️ 风速</span>
+                            <span class="stat-value">${r.wind.speed}<span class="stat-unit">m/s</span></span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">🍃 PM2.5</span>
+                            <span class="stat-value">${r.air_quality.pm25}<span class="stat-unit">μg</span></span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">☁️ 云量</span>
+                            <span class="stat-value">${Math.round(r.cloudrate * 100)}<span class="stat-unit">%</span></span>
+                        </div>
+                    </div>
+                    
+                    <div class="rain-card">
+                        <span class="rain-label">🌧️ 最近雨区</span>
+                        <span class="rain-distance">${r.precipitation.nearest.distance}<span style="font-size: 16px;">km</span></span>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; color: #62748c; font-size: 13px;">
+                        <span>气压: ${Math.round(r.pressure / 100)} hPa</span>
+                        <span>能见度: ${r.visibility} km</span>
+                    </div>
+                `;
+                
+            } catch (err) {
+                contentDiv.innerHTML = `<div class="error">❌ 加载失败<br><span style="font-size:13px;">${err.message}</span></div>`;
+            }
+        }
+        
+        fetchWeather();
+        setInterval(fetchWeather, 30 * 60 * 1000);  // 30分钟更新一次
+    </script>
+</body>
+</html>
